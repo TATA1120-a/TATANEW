@@ -1,0 +1,79 @@
+-- โหลด Rayfield UI Library
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+-- สร้างหน้าต่าง UI
+local Window = Rayfield:CreateWindow({
+   Name = "Auto Farm & Anti-AFK Hub",
+   LoadingTitle = "Loading Script...",
+   LoadingSubtitle = "by Assistant",
+   ConfigurationSaving = {
+      Enabled = false
+   }
+})
+
+-- สร้าง Tab หลัก
+local MainTab = Window:CreateTab("Main", 4483362458)
+
+-- ตัวแปรควบคุมสถานะ
+local autoHarvest = false
+local antiAFK = false
+
+-- ===================================================
+-- ฟังก์ชั่นที่ 1: Auto Harvest Tile (Hex_3_3)
+-- ===================================================
+MainTab:CreateToggle({
+   Name = "Auto Harvest Tile (Hex_3_3)",
+   CurrentValue = false,
+   Flag = "AutoHarvestFlag",
+   Callback = function(Value)
+      autoHarvest = Value
+      
+      if autoHarvest then
+         task.spawn(function()
+            local remote = game:GetService("ReplicatedStorage"):WaitForChild("shared/network@GlobalEvents"):WaitForChild("harvestLocalPlayerTile")
+            local args = { "Hex_3_3" }
+            
+            while autoHarvest do
+               remote:FireServer(unpack(args))
+               task.wait(0.1) -- ปรับความเร็ว/ระยะเวลาหน่วงตรงนี้ได้ (วินาที)
+            end
+         end)
+      end
+   end,
+})
+
+-- ===================================================
+-- ฟังก์ชั่นที่ 2: Anti-AFK (ป้องกันการหลุดออกจากเกม)
+-- ===================================================
+MainTab:CreateToggle({
+   Name = "Anti-AFK System",
+   CurrentValue = false,
+   Flag = "AntiAFKFlag",
+   Callback = function(Value)
+      antiAFK = Value
+      
+      if antiAFK then
+         task.spawn(function()
+            local VirtualUser = game:GetService("VirtualUser")
+            local Players = game:GetService("Players")
+            
+            -- ป้องกันเมื่อระบบแจ้งเตือนเตะจากการ AFK
+            Players.LocalPlayer.Idled:Connect(function()
+               if antiAFK then
+                  VirtualUser:CaptureController()
+                  VirtualUser:ClickButton2(Vector2.new())
+               end
+            end)
+            
+            -- กดคลิกหลอกในฉากหลังเพื่อความชัวร์ทุกๆ 2 นาที
+            while antiAFK do
+               task.wait(120)
+               if antiAFK then
+                  VirtualUser:CaptureController()
+                  VirtualUser:ClickButton2(Vector2.new())
+               end
+            end
+         end)
+      end
+   end,
+})
